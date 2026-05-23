@@ -1,0 +1,178 @@
+#region VEXcode Generated Robot Configuration
+from vex import *
+import urandom
+import math
+
+
+# Brain should be defined by default
+brain=Brain()
+
+
+# Robot configuration code
+Color_Sensor = Optical(Ports.PORT1)
+Left_distance = Distance(Ports.PORT3)
+Front_distance = Distance(Ports.PORT4)
+Right_distance = Distance(Ports.PORT5)
+servo_a = Servo(brain.three_wire_port.a)
+bumper_b = Bumper(brain.three_wire_port.b)
+led_c = Led(brain.three_wire_port.c)
+main_motor_group_motor_a = Motor(Ports.PORT2, GearSetting.RATIO_18_1, True)
+main_motor_group_motor_b = Motor(Ports.PORT6, GearSetting.RATIO_18_1, False)
+main_motor_group = MotorGroup(main_motor_group_motor_a, main_motor_group_motor_b)
+EBrake = Bumper(brain.three_wire_port.d)
+
+
+
+
+# wait for rotation sensor to fully initialize
+wait(30, MSEC)
+
+
+
+
+# Make random actually random
+def initializeRandomSeed():
+    wait(100, MSEC)
+    random = brain.battery.voltage(MV) + brain.battery.current(CurrentUnits.AMP) * 100 + brain.timer.system_high_res()
+    urandom.seed(int(random))
+     
+# Set random seed
+initializeRandomSeed()
+
+
+
+
+# Color to String Helper
+def convert_color_to_string(col):
+    if col == Color.RED:
+        return "red"
+    if col == Color.GREEN:
+        return "green"
+    if col == Color.BLUE:
+        return "blue"
+    if col == Color.WHITE:
+        return "white"
+    if col == Color.YELLOW:
+        return "yellow"
+    if col == Color.ORANGE:
+        return "orange"
+    if col == Color.PURPLE:
+        return "purple"
+    if col == Color.CYAN:
+        return "cyan"
+    if col == Color.BLACK:
+        return "black"
+    if col == Color.TRANSPARENT:
+        return "transparent"
+    return ""
+
+
+def play_vexcode_sound(sound_name):
+    # Helper to make playing sounds from the V5 in VEXcode easier and
+    # keeps the code cleaner by making it clear what is happening.
+    print("VEXPlaySound:" + sound_name)
+    wait(5, MSEC)
+
+
+# add a small delay to make sure we don't print in the middle of the REPL header
+wait(200, MSEC)
+# clear the console to make sure we don't have the REPL in the console
+print("\033[2J")
+
+
+#endregion VEXcode Generated Robot Configuration
+
+
+# ------------------------------------------
+#
+#   Project:      VEXcode Project 3.1.4
+#   Author:       SEBASTIAN A GONZALEZ
+#   Created:      4/23/26
+#   Description:  VEXcode V5 Python Project
+#
+# ------------------------------------------
+
+
+# Library imports
+from vex import *
+
+
+# Begin project code
+
+
+#States ------
+is_blue = False
+forward = True
+on_line = False   # remembers if we were already on the blue line
+
+
+motor_running = False
+#To prevent rapid flipping
+was_pressed = False
+#Toggled memory
+led_c.off()
+main_motor_group.set_velocity( 15 , PERCENT)
+Color_Sensor.set_light_power(10, PERCENT)
+Color_Sensor.set_light(LedStateType.ON)
+
+
+# Definitions------
+
+
+# Code -------
+while True:
+    if EBrake.pressing():
+        brain.program_stop()
+        #Emergency stop
+
+
+    if bumper_b.pressing():
+        was_pressed = not was_pressed   # toggle on/off
+
+
+        # wait until button is released (prevents rapid flipping)
+        while bumper_b.pressing():
+            pass
+   
+
+
+    if was_pressed:
+        if 150 <= Color_Sensor.hue() <=350:
+            is_blue = True
+       
+            # detect FIRST contact with the line
+
+
+        if is_blue and not on_line:
+            # flip direction
+            if forward:
+                main_motor_group.stop()
+               
+                main_motor_group.spin(REVERSE)
+                forward = False
+        else:
+            main_motor_group.spin(FORWARD)
+            forward = True
+
+
+            on_line = True   # now we're on the line
+
+
+                 # detect leaving the line
+            if not is_blue:
+                on_line = False
+
+
+        #Toggled on
+        if not motor_running:
+            main_motor_group.spin(FORWARD)
+            motor_running = True
+        #color sensor to flip on the line
+
+
+    else:
+        #Toggled off
+        if motor_running:
+            # Runs motor command once to prevent errors
+            main_motor_group.stop()
+            motor_running = False
